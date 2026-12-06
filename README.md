@@ -48,6 +48,19 @@ Accepted values match standardnotes-mcp: `ok` / `allowed` / `allow` / `yes`, `re
 - **Free plan:** Standard Notes' help pages don't say whether custom plugins need a paid plan. Try it on your account.
 - **Third-party plugin:** Standard Notes doesn't review third-party plugins ([their help page](https://standardnotes.com/help/85/how-do-i-install-third-party-plugins)). This one is open source: read the code in `src/` before installing.
 
+## Install
+
+In Standard Notes:
+
+1. Open **Preferences > Plugins**.
+2. Paste this address into **Install Custom Plugin** and install it:
+   ```
+   https://vtttech.github.io/standardnotes-frontmatter-editor/ext.json
+   ```
+3. Open a note, choose **Frontmatter Editor** from the editor menu under the note title.
+
+The plugin is served from GitHub Pages and updates itself when a new version is published. Your notes never leave Standard Notes: the plugin runs inside the app and only loads its own files from that address.
+
 ## Try it (local)
 
 Requires [Node.js](https://nodejs.org/en/download) 20 or newer.
@@ -65,11 +78,11 @@ Then in Standard Notes:
 2. Paste `http://localhost:8001/ext.json` into **Install Custom Plugin** and install it.
 3. Open a note, choose **Frontmatter Editor** from the editor menu under the note title.
 
-The local server must be running whenever you use the plugin this way. For everyday use, host `dist/` somewhere permanent (below).
+The local server must be running whenever you use the plugin this way. For everyday use, install it from the address above.
 
-## Hosting it for everyday use
+## Hosting your own copy
 
-Build with the address `dist/` will be served from (it must end with `/`), then upload `dist/` there:
+The official copy is published by `.github/workflows/pages.yml` on every push to `develop`. To host a copy elsewhere, build with the address `dist/` will be served from (it must end with `/`), then upload `dist/` there:
 
 ```
 BASE_URL=https://example.com/frontmatter-editor/ npm run build
