@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Frontmatter Editor</title>
+	<link rel="stylesheet" href="style.css">
+</head>
+<body>
+	<button id="bar" type="button" aria-expanded="false" aria-controls="fm-panel" title="Show or edit the note's frontmatter">
+		<span id="bar-summary"></span>
+		<span id="bar-action"></span>
+	</button>
+	<div id="fm-panel" hidden>
+		<textarea id="fm" spellcheck="false" aria-label="Frontmatter" placeholder="ai-claude: read-only&#10;status: draft"></textarea>
+		<p id="fm-error" role="alert" hidden></p>
+	</div>
+	<textarea id="body" aria-label="Note text"></textarea>
+	<script src="main.js"></script>
+</body>
+</html>

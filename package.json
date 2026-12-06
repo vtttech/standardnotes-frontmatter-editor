@@ -1,0 +1,26 @@
+{
+  "name": "standardnotes-frontmatter-editor",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Plain text editor for Standard Notes that folds a note's frontmatter into a one-line bar with AI permission badges.",
+  "license": "MIT",
+  "author": "VTT",
+  "homepage": "https://github.com/vtttech/standardnotes-frontmatter-editor",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "serve": "http-server dist -p 8001 --cors -c-1",
+    "dev": "npm run build && npm run serve",
+    "test": "vitest run",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@standardnotes/component-relay": "^2.2.2"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "http-server": "^14.1.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
