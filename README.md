@@ -1,4 +1,4 @@
-# Frontmatter Editor for Standard Notes
+# Frontmatter MD Editor for Standard Notes
 
 A markdown editor plugin for Standard Notes. Notes open in a visual view (headings, lists, tables, checkboxes rendered), and the frontmatter is folded into a one-line bar so it stops cluttering the top of your notes.
 
@@ -57,7 +57,7 @@ In Standard Notes:
    ```
    https://vtttech.github.io/standardnotes-frontmatter-editor/ext.json
    ```
-3. Open a note, choose **Frontmatter Editor** from the editor menu under the note title.
+3. Open a note, choose **Frontmatter MD Editor** from the editor menu under the note title.
 
 The plugin is served from GitHub Pages and updates itself when a new version is published. Your notes never leave Standard Notes: the plugin runs inside the app and only loads its own files from that address.
 
@@ -76,7 +76,7 @@ Then in Standard Notes:
 
 1. Open **Preferences > Plugins**.
 2. Paste `http://localhost:8001/ext.json` into **Install Custom Plugin** and install it.
-3. Open a note, choose **Frontmatter Editor** from the editor menu under the note title.
+3. Open a note, choose **Frontmatter MD Editor** from the editor menu under the note title.
 
 The local server must be running whenever you use the plugin this way. For everyday use, install it from the address above.
 

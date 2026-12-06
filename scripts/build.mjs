@@ -25,7 +25,7 @@ cpSync("public", "dist", { recursive: true });
 
 const ext = {
   identifier: "com.vtttech.frontmatter-editor",
-  name: "Frontmatter Editor",
+  name: "Frontmatter MD Editor",
   content_type: "SN|Component",
   area: "editor-editor",
   version: pkg.version,
