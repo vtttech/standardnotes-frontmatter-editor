@@ -45,7 +45,7 @@ Accepted values match standardnotes-mcp: `ok` / `allowed` / `allow` / `yes`, `re
 - **First save tidies the block.** The first time you edit a note here, its frontmatter is rewritten in the format above (blank line before the closing `---`, one blank line before the text). Nothing else in the note changes.
 - **A `---` line inside the frontmatter box** would end the block early, so the editor refuses to save until it is removed.
 - **Locked notes** (locked in Standard Notes) open read-only.
-- **Free plan:** Standard Notes' help pages don't say whether custom plugins need a paid plan. Try it on your account.
+- **Needs a paid plan:** Standard Notes doesn't let free accounts install custom plugins. On a free account, use any editor; the frontmatter still works with standardnotes-mcp, it just shows as text.
 - **Third-party plugin:** Standard Notes doesn't review third-party plugins ([their help page](https://standardnotes.com/help/85/how-do-i-install-third-party-plugins)). This one is open source: read the code in `src/` before installing.
 
 ## Install
