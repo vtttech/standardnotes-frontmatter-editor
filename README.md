@@ -44,7 +44,8 @@ Accepted values match standardnotes-mcp: `ok` / `allowed` / `allow` / `yes`, `re
 - **It replaces the note's editor.** Choosing it for a note switches that note from its current editor to this one. The text stays plain markdown, so you can switch back at any time.
 - **Visual edits can reformat what you change.** The note is saved as markdown. Opening or reading a note changes nothing, and when you edit in the visual view, only the paragraphs, lists or tables you changed are rewritten; the rest keeps its exact text. A rewritten block uses the editor's markdown style, for example a line break written as two trailing spaces becomes `\`, and extra blank lines next to it are reduced to one. The meaning stays the same. To keep a block's exact text, edit it in **Markdown** mode, which saves exactly what you type.
 - **No formatting toolbar.** Use markdown shortcuts and keyboard shortcuts.
-- **With standardnotes-mcp:** version 3.1.0 and newer keep a note in this editor when the AI edits it. With 3.2.0 or newer, `SN_NEW_NOTE_EDITOR=frontmatter-md-editor` makes notes the AI creates open here.
+- **If the visual view fails on a device,** the editor shows the error above the note and opens the markdown text instead.
+- **With standardnotes-mcp:** a note stays in this editor when the AI edits it, and `SN_NEW_NOTE_EDITOR=frontmatter-md-editor` makes notes the AI creates open here.
 - **First save tidies the frontmatter.** The first time you edit a note here, its frontmatter block is rewritten in the format above (blank line before the closing `---`, one blank line before the text).
 - **A `---` line inside the frontmatter box** would end the block early, so the editor refuses to save until it is removed.
 - **Locked notes** (locked in Standard Notes) open read-only.
@@ -61,8 +62,6 @@ In Standard Notes:
    https://vtttech.github.io/standardnotes-frontmatter-editor/frontmatter-md-editor.json
    ```
 3. Open a note, choose **Frontmatter MD Editor** from the editor menu under the note title.
-
-**Installed it from `ext.json` before?** The plugin's identifier changed from `com.vtttech.frontmatter-editor` to `frontmatter-md-editor`. Standard Notes remembers each note's editor by identifier, so: install the plugin from the address above, move your notes to it (choose it for each note, or have standardnotes-mcp set `editor` to `frontmatter-md-editor`), then remove the old plugin, which now shows as **Frontmatter MD Editor (old)**. Both work until then.
 
 The plugin is served from GitHub Pages and updates itself when a new version is published. Your notes never leave Standard Notes: the plugin runs inside the app and only loads its own files from that address.
 

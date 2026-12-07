@@ -1,6 +1,6 @@
 {
   "name": "standardnotes-frontmatter-editor",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "Visual markdown editor for Standard Notes, with the note's frontmatter folded into a one-line bar with AI permission badges.",
   "license": "MIT",

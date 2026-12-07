@@ -31,6 +31,7 @@ const fmInput = $<HTMLTextAreaElement>("fm");
 const fmError = $<HTMLParagraphElement>("fm-error");
 const bodyInput = $<HTMLTextAreaElement>("body");
 const visualRoot = $<HTMLDivElement>("visual");
+const notice = $<HTMLParagraphElement>("notice");
 
 let note: Note | null = null;
 let noteUuid: string | null = null;
@@ -91,15 +92,34 @@ function renderBar(): void {
   barAction.textContent = open ? "Hide" : "Show";
 }
 
+/** Set when the visual editor failed on this device; the page then stays in markdown mode. */
+let visualBroken = false;
+
+/** Shows why the visual view stopped and switches to the markdown text, so the note is never hidden. */
+function visualFailed(err: unknown): void {
+  console.error("Visual editor failed:", err);
+  visualBroken = true;
+  const reason = err instanceof Error ? err.message : String(err);
+  notice.textContent = `The visual view doesn't work on this device (${reason}). Showing the markdown text instead.`;
+  notice.hidden = false;
+  modeButton.hidden = true;
+  setMode("markdown");
+}
+
 /** Puts the current body into the visual editor, unless it already holds it. */
 function loadVisual(): void {
   if (visualBody === bodyInput.value) return;
   visualBody = bodyInput.value;
-  visual.set(toLf(bodyInput.value));
+  try {
+    visual.set(toLf(bodyInput.value));
+  } catch (err) {
+    visualFailed(err);
+  }
 }
 
 function setMode(next: Mode): void {
-  if (mode === "visual") visual.flush();
+  if (next === "visual" && visualBroken) next = "markdown";
+  if (mode === "visual" && !visualBroken) visual.flush();
   mode = next;
   visualRoot.hidden = mode !== "visual";
   bodyInput.hidden = mode !== "markdown";
@@ -107,7 +127,7 @@ function setMode(next: Mode): void {
   modeButton.setAttribute("aria-pressed", String(mode === "markdown"));
   if (mode === "visual") {
     loadVisual();
-    if (!locked) visual.focus();
+    if (mode === "visual" && !locked) visual.focus(); // loadVisual may have fallen back to markdown
   } else bodyInput.focus();
 }
 
@@ -173,11 +193,27 @@ function tabInserts(area: HTMLTextAreaElement): void {
   });
 }
 
-let visual!: VisualEditor;
+/** Stands in for the visual editor when it couldn't be created, so the rest of the page still works. */
+const noVisual: VisualEditor = {
+  set() {},
+  flush() {},
+  setEditable() {},
+  focus() {},
+  view() {
+    throw new Error("The visual editor isn't available.");
+  },
+  async destroy() {},
+};
+
+let visual: VisualEditor = noVisual;
 
 /** Creates the visual editor, then wires up the page and starts listening to Standard Notes. */
 async function start(): Promise<void> {
-  visual = await createVisualEditor(visualRoot, onVisualChange, { placeholder: "Start writing…" });
+  try {
+    visual = await createVisualEditor(visualRoot, onVisualChange, { placeholder: "Start writing…" });
+  } catch (err) {
+    visualFailed(err);
+  }
 
   bar.addEventListener("click", () => setOpen(!open));
   modeButton.addEventListener("click", () => setMode(mode === "visual" ? "markdown" : "visual"));
@@ -187,7 +223,9 @@ async function start(): Promise<void> {
       setMode(mode === "visual" ? "markdown" : "visual");
     }
   });
-  window.addEventListener("blur", () => visual.flush());
+  window.addEventListener("blur", () => {
+    if (!visualBroken) visual.flush();
+  });
   fmInput.addEventListener("input", () => {
     renderBar();
     save();

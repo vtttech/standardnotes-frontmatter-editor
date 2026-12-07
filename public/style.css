@@ -147,6 +147,15 @@ body {
 	font-size: 12px;
 }
 
+#notice {
+	flex: none;
+	margin: 0;
+	padding: 6px 14px;
+	border-bottom: 1px solid var(--border);
+	color: var(--warn);
+	font-size: 12px;
+}
+
 #body {
 	flex: 1;
 	width: 100%;
