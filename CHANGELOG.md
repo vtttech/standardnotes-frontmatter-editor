@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.3
+
+- The page's files carry the version in their address, so phones load an update instead of a cached older copy.
+- The frontmatter panel shows the editor's version.
+- If Standard Notes doesn't send the note within a few seconds, the editor says so instead of showing an empty page.
+- A note is loaded even when the first message about it is marked as a metadata-only update.
+
 ## 0.3.2
 
 - Fixed: on the mobile app, some notes opened empty ("No frontmatter", "Start writing…"). Notes whose app data has no Standard Notes entry made loading fail; they now open normally.

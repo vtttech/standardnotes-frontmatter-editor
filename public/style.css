@@ -147,6 +147,14 @@ body {
 	font-size: 12px;
 }
 
+#version {
+	margin: 0;
+	padding: 0 14px 6px;
+	color: var(--muted);
+	font-size: 11px;
+	text-align: right;
+}
+
 #notice {
 	flex: none;
 	margin: 0;

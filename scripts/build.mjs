@@ -23,6 +23,18 @@ await build({
 });
 cpSync("public", "dist", { recursive: true });
 
+// Version the page's files so a phone's cache can't keep serving an old
+// build after an update, and show the version in the frontmatter panel.
+const v = encodeURIComponent(pkg.version);
+const page = readFileSync("dist/index.html", "utf8")
+  .replace('src="main.js"', `src="main.js?v=${v}"`)
+  .replace('href="style.css"', `href="style.css?v=${v}"`)
+  .replace("__VERSION__", pkg.version);
+if (!page.includes(`main.js?v=${v}`) || !page.includes(`style.css?v=${v}`) || page.includes("__VERSION__")) {
+  throw new Error("index.html: couldn't version main.js, style.css or the version label");
+}
+writeFileSync("dist/index.html", page);
+
 // Standard Notes remembers a note's editor by identifier, and an installed
 // plugin checks its latest_url for updates. So each identifier gets its own
 // descriptor file and the address never changes identifier under a note.
@@ -37,7 +49,7 @@ const descriptor = (identifier, name, file) => ({
   area: "editor-editor",
   version: pkg.version,
   description: pkg.description,
-  url: `${base}index.html`,
+  url: `${base}index.html?v=${v}`,
   latest_url: `${base}${file}`,
   marketing_url: pkg.homepage,
 });

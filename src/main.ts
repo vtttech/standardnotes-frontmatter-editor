@@ -92,6 +92,10 @@ function renderBar(): void {
   barAction.textContent = open ? "Hide" : "Show";
 }
 
+/** Whether Standard Notes has sent a note yet, and how long to wait before saying it hasn't. */
+let received = false;
+const NOTE_WAIT_MS = 6000;
+
 /** Set when the visual editor failed on this device; the page then stays in markdown mode. */
 let visualBroken = false;
 
@@ -171,6 +175,7 @@ function isLocked(item: Note): boolean {
  * editor then stops saving, so a half-loaded note is never written back.
  */
 function loadSafely(item: Note): void {
+  received = true;
   try {
     load(item);
   } catch (err) {
@@ -192,7 +197,9 @@ function load(item: Note): void {
   fmInput.readOnly = locked;
   bodyInput.readOnly = locked;
   visual.setEditable(!locked);
-  if (item.isMetadataUpdate) {
+  // A metadata-only update for the note already shown changes nothing in
+  // the text. For a note not loaded yet, load whatever text it carries.
+  if (item.isMetadataUpdate && item.uuid === noteUuid) {
     renderBar();
     return;
   }
@@ -266,6 +273,13 @@ async function start(): Promise<void> {
   relay.streamContextItem(loadSafely);
   renderBar();
   setMode("visual");
+
+  // Says so if Standard Notes never sends the note, instead of showing an empty page.
+  setTimeout(() => {
+    if (received) return;
+    notice.textContent = "Standard Notes hasn't sent this note to the editor. Close the note and open it again.";
+    notice.hidden = false;
+  }, NOTE_WAIT_MS);
 }
 
 void start();
