@@ -157,9 +157,38 @@ function save(): void {
   });
 }
 
+/**
+ * Whether Standard Notes has the note locked. Read directly: the relay's
+ * getItemAppDataValue throws when a note's appData has no
+ * "org.standardnotes.sn" entry, which the mobile app sends for some notes.
+ */
+function isLocked(item: Note): boolean {
+  return Boolean(item?.content?.appData?.["org.standardnotes.sn"]?.locked);
+}
+
+/**
+ * Loads a note, and if that fails shows why instead of an empty page. The
+ * editor then stops saving, so a half-loaded note is never written back.
+ */
+function loadSafely(item: Note): void {
+  try {
+    load(item);
+  } catch (err) {
+    console.error("Couldn't load the note:", err);
+    note = null;
+    fmInput.readOnly = true;
+    bodyInput.readOnly = true;
+    visual.setEditable(false);
+    const reason = err instanceof Error ? err.message : String(err);
+    notice.textContent = `This editor couldn't open the note (${reason}). Nothing was changed; open it in another editor.`;
+    notice.hidden = false;
+  }
+}
+
 function load(item: Note): void {
   note = item;
-  locked = Boolean(relay.getItemAppDataValue(item, "locked"));
+  if (!visualBroken) notice.hidden = true; // clears a previous load error
+  locked = isLocked(item);
   fmInput.readOnly = locked;
   bodyInput.readOnly = locked;
   visual.setEditable(!locked);
@@ -234,7 +263,7 @@ async function start(): Promise<void> {
   tabInserts(fmInput);
   tabInserts(bodyInput);
 
-  relay.streamContextItem(load);
+  relay.streamContextItem(loadSafely);
   renderBar();
   setMode("visual");
 }

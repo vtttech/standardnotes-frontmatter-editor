@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.2
+
+- Fixed: on the mobile app, some notes opened empty ("No frontmatter", "Start writing…"). Notes whose app data has no Standard Notes entry made loading fail; they now open normally.
+- If a note still can't be loaded, the editor says why and stops saving, so the note is never overwritten.
+
 ## 0.3.1
 
 - If the visual view fails on a device, the editor shows why and opens the note's markdown text instead of a blank page.
