@@ -1,5 +1,5 @@
 // Builds the plugin into dist/: the bundled script, the page and styles, and
-// ext.json (the descriptor Standard Notes installs from).
+// the descriptors Standard Notes installs from (see below).
 //
 // BASE_URL is where dist/ will be served from; it must end with "/".
 // Default: http://localhost:8001/ (matches `npm run serve`).
@@ -23,16 +23,25 @@ await build({
 });
 cpSync("public", "dist", { recursive: true });
 
-const ext = {
-  identifier: "com.vtttech.frontmatter-editor",
-  name: "Frontmatter MD Editor",
+// Standard Notes remembers a note's editor by identifier, and an installed
+// plugin checks its latest_url for updates. So each identifier gets its own
+// descriptor file and the address never changes identifier under a note.
+//   frontmatter-md-editor.json: the current identifier (install this one).
+//   ext.json: the old identifier, kept only so notes still set to it keep
+//   opening until they are moved. Remove once no install needs it.
+const MANIFEST = "frontmatter-md-editor.json";
+const descriptor = (identifier, name, file) => ({
+  identifier,
+  name,
   content_type: "SN|Component",
   area: "editor-editor",
   version: pkg.version,
   description: pkg.description,
   url: `${base}index.html`,
-  latest_url: `${base}ext.json`,
+  latest_url: `${base}${file}`,
   marketing_url: pkg.homepage,
-};
-writeFileSync("dist/ext.json", `${JSON.stringify(ext, null, 2)}\n`);
-console.log(`Built dist/ (install link: ${base}ext.json)`);
+});
+const write = (file, ext) => writeFileSync(`dist/${file}`, `${JSON.stringify(ext, null, 2)}\n`);
+write(MANIFEST, descriptor("frontmatter-md-editor", "Frontmatter MD Editor", MANIFEST));
+write("ext.json", descriptor("com.vtttech.frontmatter-editor", "Frontmatter MD Editor (old)", "ext.json"));
+console.log(`Built dist/ (install link: ${base}${MANIFEST})`);

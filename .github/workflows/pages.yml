@@ -1,5 +1,5 @@
 # Builds the plugin and publishes dist/ to GitHub Pages.
-# Install URL: https://vtttech.github.io/standardnotes-frontmatter-editor/ext.json
+# Install URL: https://vtttech.github.io/standardnotes-frontmatter-editor/frontmatter-md-editor.json
 name: Publish to GitHub Pages
 
 on:

@@ -41,7 +41,7 @@ Accepted values match standardnotes-mcp: `ok` / `allowed` / `allow` / `yes`, `re
 
 - **It replaces the note's editor.** Choosing it for a note switches that note from its current editor to this one. The text stays plain markdown, so you can switch back at any time.
 - **No formatting toolbar or live visual editing.** You edit the markdown text and see it rendered in the visual view. Your text is never rewritten by the editor.
-- **With standardnotes-mcp:** version 3.1.0 keeps a note in this editor when the AI edits it, and `SN_NEW_NOTE_EDITOR=com.vtttech.frontmatter-editor` makes notes the AI creates open here.
+- **With standardnotes-mcp:** version 3.1.0 keeps a note in this editor when the AI edits it, and `SN_NEW_NOTE_EDITOR=frontmatter-md-editor` makes notes the AI creates open here.
 - **First save tidies the block.** The first time you edit a note here, its frontmatter is rewritten in the format above (blank line before the closing `---`, one blank line before the text). Nothing else in the note changes.
 - **A `---` line inside the frontmatter box** would end the block early, so the editor refuses to save until it is removed.
 - **Locked notes** (locked in Standard Notes) open read-only.
@@ -55,9 +55,11 @@ In Standard Notes:
 1. Open **Preferences > Plugins**.
 2. Paste this address into **Install Custom Plugin** and install it:
    ```
-   https://vtttech.github.io/standardnotes-frontmatter-editor/ext.json
+   https://vtttech.github.io/standardnotes-frontmatter-editor/frontmatter-md-editor.json
    ```
 3. Open a note, choose **Frontmatter MD Editor** from the editor menu under the note title.
+
+**Installed it from `ext.json` before?** The plugin's identifier changed from `com.vtttech.frontmatter-editor` to `frontmatter-md-editor`. Standard Notes remembers each note's editor by identifier, so: install the plugin from the address above, move your notes to it (choose it for each note, or have standardnotes-mcp set `editor` to `frontmatter-md-editor`), then remove the old plugin, which now shows as **Frontmatter MD Editor (old)**. Both work until then.
 
 The plugin is served from GitHub Pages and updates itself when a new version is published. Your notes never leave Standard Notes: the plugin runs inside the app and only loads its own files from that address.
 
@@ -75,7 +77,7 @@ This builds the plugin and serves it at `http://localhost:8001/`, following Stan
 Then in Standard Notes:
 
 1. Open **Preferences > Plugins**.
-2. Paste `http://localhost:8001/ext.json` into **Install Custom Plugin** and install it.
+2. Paste `http://localhost:8001/frontmatter-md-editor.json` into **Install Custom Plugin** and install it.
 3. Open a note, choose **Frontmatter MD Editor** from the editor menu under the note title.
 
 The local server must be running whenever you use the plugin this way. For everyday use, install it from the address above.
@@ -90,7 +92,7 @@ BASE_URL=https://example.com/frontmatter-editor/ npm run build
 
 In PowerShell: `$env:BASE_URL = "https://example.com/frontmatter-editor/"; npm run build`
 
-Install from `<BASE_URL>ext.json`. Standard Notes checks that address for updates (`latest_url`).
+Install from `<BASE_URL>frontmatter-md-editor.json`. Standard Notes checks that address for updates (`latest_url`).
 
 The desktop app's offline install (`download_url`, a zip) isn't built yet; the desktop app can still load the plugin from its web address.
 
@@ -106,7 +108,7 @@ npm run build      # into dist/
 - `src/markdown.ts`: markdown rendering ([marked](https://www.npmjs.com/package/marked)) and checkbox toggling. Rendered HTML is cleaned with [DOMPurify](https://www.npmjs.com/package/dompurify) before it's shown.
 - `src/main.ts`: the editor, using Standard Notes' plugin library [`@standardnotes/component-relay`](https://www.npmjs.com/package/@standardnotes/component-relay).
 - `public/`: the page and styles. Colours follow the active Standard Notes theme.
-- `scripts/build.mjs`: bundles the editor and writes `dist/ext.json`.
+- `scripts/build.mjs`: bundles the editor and writes the descriptors (`dist/frontmatter-md-editor.json`, and `dist/ext.json` for the old identifier).
 
 On Windows, run commands from a path that starts with an uppercase `C:`; Vitest fails from a lowercase `c:` path.
 
