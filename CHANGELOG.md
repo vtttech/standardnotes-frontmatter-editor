@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- License changed from MIT to AGPL-3.0: the editor bundles Standard Notes' component-relay, which is AGPL-3.0. Removed a copyright line that was copied in from another project by mistake.
+
 ## 0.3.4
 
 - Fixed: notes opened empty in the Standard Notes Android app (the website worked). The app loads from `file://`, so the editor sees its origin as `null`, and the bundled component-relay 2.2.2 then failed every message to the app. The build applies the upstream fix (component-relay commit 632daf1), which isn't on npm yet.

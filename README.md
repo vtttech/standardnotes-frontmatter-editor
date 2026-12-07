@@ -117,4 +117,4 @@ On Windows, run commands from a path that starts with an uppercase `C:`; Vitest 
 
 ## License
 
-MIT
+Copyright (c) 2026 VTT Tech. Licensed under [AGPL-3.0](./LICENSE), because the editor bundles Standard Notes' [component-relay](https://github.com/standardnotes/component-relay), which is AGPL-3.0.
