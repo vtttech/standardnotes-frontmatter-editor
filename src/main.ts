@@ -1,5 +1,4 @@
 import ComponentRelay from "@standardnotes/component-relay";
-import DOMPurify from "dompurify";
 import {
   aiRulesOf,
   entriesOf,
@@ -9,18 +8,18 @@ import {
   splitNote,
   type AiRule,
 } from "./frontmatter.js";
-import { markdownToHtml, toggleTask } from "./markdown.js";
+import { createVisualEditor, type VisualEditor } from "./visual.js";
 
 /**
  * Markdown editor with the note's frontmatter folded into a one-line bar.
- * Notes open in the visual (rendered) view; the Edit button, a double-click
- * or Ctrl/Cmd+E switches to the markdown text. Click the bar to show and
- * edit the frontmatter.
+ * Notes open in the visual editor, where you edit the formatted note; the
+ * Markdown button or Ctrl/Cmd+E switches to the raw markdown text. Click
+ * the bar to show and edit the frontmatter.
  */
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Note = any;
-type Mode = "visual" | "edit";
+type Mode = "visual" | "markdown";
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const bar = $<HTMLButtonElement>("bar");
@@ -31,21 +30,35 @@ const fmPanel = $<HTMLDivElement>("fm-panel");
 const fmInput = $<HTMLTextAreaElement>("fm");
 const fmError = $<HTMLParagraphElement>("fm-error");
 const bodyInput = $<HTMLTextAreaElement>("body");
-const visual = $<HTMLDivElement>("visual");
+const visualRoot = $<HTMLDivElement>("visual");
 
 let note: Note | null = null;
 let noteUuid: string | null = null;
 let eol = "\n";
-/** The text this editor last saved or loaded, so its own echo isn't reloaded mid-typing. */
-let lastText: string | null = null;
+/** Texts this editor saved recently, so its own saves coming back aren't reloaded mid-typing. */
+const recentSaves: string[] = [];
 let open = false;
 let locked = false;
 let mode: Mode = "visual";
+/** The body text the visual editor currently holds, so switching views only reloads it when it changed. */
+let visualBody: string | null = null;
 
 const relay = new ComponentRelay({
   targetWindow: window,
   options: { coallesedSaving: true, coallesedSavingDelay: 400, acceptsThemes: true },
 });
+
+const toLf = (s: string): string => s.replace(/\r\n/g, "\n");
+const toEol = (s: string): string => (eol === "\n" ? s : s.replace(/\r?\n/g, eol));
+
+/** The visual editor's change handler: the markdown it wrote after an edit. */
+function onVisualChange(markdown: string): void {
+  const body = toEol(markdown);
+  visualBody = body;
+  if (body === bodyInput.value) return;
+  bodyInput.value = body;
+  save();
+}
 
 function el(tag: string, cls: string, text: string): HTMLElement {
   const e = document.createElement(tag);
@@ -78,35 +91,24 @@ function renderBar(): void {
   barAction.textContent = open ? "Hide" : "Show";
 }
 
-/** Renders the body as markdown, sanitised, with working checkboxes. */
-function renderVisual(): void {
-  const html = DOMPurify.sanitize(markdownToHtml(bodyInput.value));
-  visual.innerHTML = html;
-  if (bodyInput.value.trim() === "") {
-    visual.append(el("p", "muted", locked ? "Empty note." : "Empty note. Double-click or press Edit to write."));
-  }
-  visual.querySelectorAll<HTMLAnchorElement>("a[href]").forEach((a) => {
-    a.target = "_blank";
-    a.rel = "noopener noreferrer";
-  });
-  visual.querySelectorAll<HTMLInputElement>('input[type="checkbox"]').forEach((box, i) => {
-    box.disabled = locked;
-    box.addEventListener("change", () => {
-      bodyInput.value = toggleTask(bodyInput.value, i);
-      save();
-      renderVisual();
-    });
-  });
+/** Puts the current body into the visual editor, unless it already holds it. */
+function loadVisual(): void {
+  if (visualBody === bodyInput.value) return;
+  visualBody = bodyInput.value;
+  visual.set(toLf(bodyInput.value));
 }
 
 function setMode(next: Mode): void {
+  if (mode === "visual") visual.flush();
   mode = next;
-  visual.hidden = mode !== "visual";
-  bodyInput.hidden = mode !== "edit";
-  modeButton.textContent = mode === "visual" ? "Edit" : "Preview";
-  modeButton.setAttribute("aria-pressed", String(mode === "edit"));
-  if (mode === "visual") renderVisual();
-  else bodyInput.focus();
+  visualRoot.hidden = mode !== "visual";
+  bodyInput.hidden = mode !== "markdown";
+  modeButton.textContent = mode === "visual" ? "Markdown" : "Visual";
+  modeButton.setAttribute("aria-pressed", String(mode === "markdown"));
+  if (mode === "visual") {
+    loadVisual();
+    if (!locked) visual.focus();
+  } else bodyInput.focus();
 }
 
 function setOpen(next: boolean): void {
@@ -124,7 +126,8 @@ function save(): void {
   fmError.hidden = problem === null;
   if (problem) return;
   const text = joinNote(fmInput.value, bodyInput.value, eol);
-  lastText = text;
+  recentSaves.push(text);
+  if (recentSaves.length > 10) recentSaves.shift();
   const body = bodyInput.value;
   const current = note;
   relay.saveItemWithPresave(current, () => {
@@ -139,25 +142,25 @@ function load(item: Note): void {
   locked = Boolean(relay.getItemAppDataValue(item, "locked"));
   fmInput.readOnly = locked;
   bodyInput.readOnly = locked;
+  visual.setEditable(!locked);
   if (item.isMetadataUpdate) {
     renderBar();
-    if (mode === "visual") renderVisual();
     return;
   }
   const text: string = item.content?.text ?? "";
   const sameNote = item.uuid === noteUuid;
-  if (sameNote && text === lastText) return; // our own save coming back
+  if (sameNote && recentSaves.includes(text)) return; // our own save coming back
+  if (!sameNote) recentSaves.length = 0;
   noteUuid = item.uuid;
-  lastText = text;
   const split = splitNote(text);
   eol = split.eol;
   fmInput.value = split.frontmatter ?? "";
   bodyInput.value = split.body;
   fmError.hidden = true;
   renderBar();
-  // A newly opened note starts in the visual view, unless it's empty.
-  if (!sameNote) setMode(text.trim() === "" && !locked ? "edit" : "visual");
-  else if (mode === "visual") renderVisual();
+  visualBody = null;
+  if (!sameNote) setMode("visual");
+  else if (mode === "visual") loadVisual();
 }
 
 /** Tab inserts a tab character instead of leaving the field, like Standard Notes' plain editor. */
@@ -170,27 +173,32 @@ function tabInserts(area: HTMLTextAreaElement): void {
   });
 }
 
-bar.addEventListener("click", () => setOpen(!open));
-modeButton.addEventListener("click", () => setMode(mode === "visual" ? "edit" : "visual"));
-visual.addEventListener("dblclick", (e) => {
-  const target = e.target as HTMLElement;
-  if (target.closest("a, input")) return;
-  setMode("edit");
-});
-document.addEventListener("keydown", (e) => {
-  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "e") {
-    e.preventDefault();
-    setMode(mode === "visual" ? "edit" : "visual");
-  }
-});
-fmInput.addEventListener("input", () => {
-  renderBar();
-  save();
-});
-bodyInput.addEventListener("input", save);
-tabInserts(fmInput);
-tabInserts(bodyInput);
+let visual!: VisualEditor;
 
-relay.streamContextItem(load);
-renderBar();
-setMode("visual");
+/** Creates the visual editor, then wires up the page and starts listening to Standard Notes. */
+async function start(): Promise<void> {
+  visual = await createVisualEditor(visualRoot, onVisualChange, { placeholder: "Start writing…" });
+
+  bar.addEventListener("click", () => setOpen(!open));
+  modeButton.addEventListener("click", () => setMode(mode === "visual" ? "markdown" : "visual"));
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "e") {
+      e.preventDefault();
+      setMode(mode === "visual" ? "markdown" : "visual");
+    }
+  });
+  window.addEventListener("blur", () => visual.flush());
+  fmInput.addEventListener("input", () => {
+    renderBar();
+    save();
+  });
+  bodyInput.addEventListener("input", save);
+  tabInserts(fmInput);
+  tabInserts(bodyInput);
+
+  relay.streamContextItem(load);
+  renderBar();
+  setMode("visual");
+}
+
+void start();

@@ -161,14 +161,56 @@ body {
 	tab-size: 4;
 }
 
-/* Visual (rendered markdown) view */
+/* Visual editor (Milkdown / ProseMirror) */
 #visual {
+	display: flex;
 	flex: 1;
+	flex-direction: column;
 	overflow-y: auto;
-	padding: 14px 18px 40px;
 	font-size: var(--size);
 	line-height: 1.6;
 	overflow-wrap: break-word;
+}
+
+#visual .milkdown {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+}
+
+.ProseMirror {
+	position: relative;
+	flex: 1;
+	padding: 14px 18px 40px;
+	outline: none;
+	white-space: pre-wrap;
+	word-wrap: break-word;
+	font-variant-ligatures: none;
+	font-feature-settings: "liga" 0;
+}
+
+.ProseMirror pre {
+	white-space: pre-wrap;
+}
+
+.ProseMirror-hideselection *::selection {
+	background: transparent;
+}
+
+.ProseMirror-hideselection {
+	caret-color: transparent;
+}
+
+.ProseMirror-selectednode {
+	outline: 2px solid var(--info);
+}
+
+/* Shown while the note is empty */
+#visual.is-empty .ProseMirror > p:first-child::before {
+	position: absolute;
+	color: var(--muted);
+	content: var(--placeholder, "");
+	pointer-events: none;
 }
 
 .markdown > :first-child {
@@ -213,18 +255,46 @@ body {
 	padding-left: 1.6em;
 }
 
-.markdown li > input[type="checkbox"] {
-	margin: 0 0.4em 0 -1.3em;
-	vertical-align: middle;
+.markdown li[data-item-type="task"] {
+	list-style: none;
+}
+
+.markdown li[data-item-type="task"] > .milkdown-task-checkbox {
+	float: left;
+	margin: 0.35em 0 0 -1.4em;
 	cursor: pointer;
 }
 
-.markdown li:has(> input[type="checkbox"]) {
-	list-style: none;
+.markdown li > p {
+	margin: 0;
+}
+
+.markdown li[data-checked="true"] > p {
+	color: var(--muted);
+	text-decoration: line-through;
 }
 
 .markdown a {
 	color: var(--info);
+}
+
+/* Links open with Ctrl/Cmd+click (a plain click places the cursor). */
+.markdown a:hover {
+	cursor: text;
+}
+
+#visual.is-locked .markdown a:hover {
+	cursor: pointer;
+}
+
+/* Raw HTML in a note is shown as its source, never run. */
+.markdown [data-type="html"] {
+	padding: 0.1em 0.35em;
+	border-radius: 4px;
+	background: var(--bar-bg);
+	color: var(--muted);
+	font-family: var(--mono);
+	font-size: 0.9em;
 }
 
 .markdown .wikilink {
@@ -272,6 +342,15 @@ body {
 
 .markdown th {
 	background: var(--bar-bg);
+}
+
+.markdown td > p,
+.markdown th > p {
+	margin: 0;
+}
+
+.markdown .selectedCell {
+	background: color-mix(in srgb, var(--info) 15%, transparent);
 }
 
 .markdown hr {

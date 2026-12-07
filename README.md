@@ -1,17 +1,19 @@
 # Frontmatter MD Editor for Standard Notes
 
-A markdown editor plugin for Standard Notes. Notes open in a visual view (headings, lists, tables, checkboxes rendered), and the frontmatter is folded into a one-line bar so it stops cluttering the top of your notes.
+A visual markdown editor plugin for Standard Notes. You edit the formatted note directly (headings, lists, tables, checkboxes), the note is still saved as plain markdown, and the frontmatter is folded into a one-line bar so it stops cluttering the top of your notes.
 
 ```
-[ Lumo: ok ] [ Claude: read-only ]  status: draft · type: meeting   Show | Edit
----------------------------------------------------------------------------
-Your note, rendered.
+[ Lumo: ok ] [ Claude: read-only ]  status: draft · type: meeting   Show | Markdown
+-------------------------------------------------------------------------------
+Your note, formatted and editable.
 ```
 
-- **Visual view by default.** Notes open rendered. Press **Edit** (or Ctrl/Cmd+E, or double-click the note) to change the markdown text; **Preview** switches back. Empty notes open ready to type.
-- **Checkboxes work** in the visual view: ticking one updates the `- [ ]` in the text.
+- **Edit visually.** Type straight into the formatted note. Markdown shortcuts work as you type (`# ` for a heading, `- ` for a list, `**bold**`), as do Ctrl/Cmd+B, Ctrl/Cmd+I and undo.
+- **Or edit the markdown.** Press **Markdown** (or Ctrl/Cmd+E) to edit the raw text; **Visual** switches back.
+- **Checkboxes work:** ticking one updates the `- [ ]` in the text.
 - **[[Wikilinks]]** show as link-styled text. Plugins can't open other notes, so they aren't clickable.
-- **Links** open in a new tab.
+- **Links** open in a new tab with Ctrl/Cmd+click (a plain click places the cursor). In a locked note, a plain click opens them.
+- **Raw HTML** in a note is shown as its source, never run.
 
 - **The bar** shows the note's AI permission keys (`ai`, `ai-<app>`) as coloured badges, followed by the other keys.
 - **Click the bar** (**Show**) to edit the frontmatter as plain text. **Hide** folds it again.
@@ -40,9 +42,10 @@ Accepted values match standardnotes-mcp: `ok` / `allowed` / `allow` / `yes`, `re
 ## Things to know
 
 - **It replaces the note's editor.** Choosing it for a note switches that note from its current editor to this one. The text stays plain markdown, so you can switch back at any time.
-- **No formatting toolbar or live visual editing.** You edit the markdown text and see it rendered in the visual view. Your text is never rewritten by the editor.
-- **With standardnotes-mcp:** version 3.1.0 keeps a note in this editor when the AI edits it, and `SN_NEW_NOTE_EDITOR=frontmatter-md-editor` makes notes the AI creates open here.
-- **First save tidies the block.** The first time you edit a note here, its frontmatter is rewritten in the format above (blank line before the closing `---`, one blank line before the text). Nothing else in the note changes.
+- **Visual edits can reformat what you change.** The note is saved as markdown. Opening or reading a note changes nothing, and when you edit in the visual view, only the paragraphs, lists or tables you changed are rewritten; the rest keeps its exact text. A rewritten block uses the editor's markdown style, for example a line break written as two trailing spaces becomes `\`, and extra blank lines next to it are reduced to one. The meaning stays the same. To keep a block's exact text, edit it in **Markdown** mode, which saves exactly what you type.
+- **No formatting toolbar.** Use markdown shortcuts and keyboard shortcuts.
+- **With standardnotes-mcp:** version 3.1.0 and newer keep a note in this editor when the AI edits it. With 3.2.0 or newer, `SN_NEW_NOTE_EDITOR=frontmatter-md-editor` makes notes the AI creates open here.
+- **First save tidies the frontmatter.** The first time you edit a note here, its frontmatter block is rewritten in the format above (blank line before the closing `---`, one blank line before the text).
 - **A `---` line inside the frontmatter box** would end the block early, so the editor refuses to save until it is removed.
 - **Locked notes** (locked in Standard Notes) open read-only.
 - **Needs a paid plan:** Standard Notes doesn't let free accounts install custom plugins. On a free account, use any editor; the frontmatter still works with standardnotes-mcp, it just shows as text.
@@ -99,13 +102,14 @@ The desktop app's offline install (`download_url`, a zip) isn't built yet; the d
 ## Development
 
 ```
-npm test           # unit tests (frontmatter parsing and writing)
+npm test           # unit tests (frontmatter, markdown clean-up, the visual editor in jsdom)
 npm run typecheck
 npm run build      # into dist/
 ```
 
 - `src/frontmatter.ts`: splitting a note into frontmatter and text, joining them back, reading keys and AI rules. No browser code; fully tested.
-- `src/markdown.ts`: markdown rendering ([marked](https://www.npmjs.com/package/marked)) and checkbox toggling. Rendered HTML is cleaned with [DOMPurify](https://www.npmjs.com/package/dompurify) before it's shown.
+- `src/visual.ts`: the visual editor, built on [Milkdown](https://milkdown.dev) (MIT) with source preservation on, so blocks you don't change keep their exact markdown. Raw HTML is shown as text, never rendered.
+- `src/markdown.ts`: undoes two escapes the editor adds to blocks it rewrites (`\[\[wikilinks]]` and `\#tag`), outside code.
 - `src/main.ts`: the editor, using Standard Notes' plugin library [`@standardnotes/component-relay`](https://www.npmjs.com/package/@standardnotes/component-relay).
 - `public/`: the page and styles. Colours follow the active Standard Notes theme.
 - `scripts/build.mjs`: bundles the editor and writes the descriptors (`dist/frontmatter-md-editor.json`, and `dist/ext.json` for the old identifier).
