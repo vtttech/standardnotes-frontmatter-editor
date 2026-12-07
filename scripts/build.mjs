@@ -10,6 +10,30 @@ const pkg = JSON.parse(readFileSync("package.json", "utf8"));
 const base = process.env.BASE_URL ?? "http://localhost:8001/";
 if (!base.endsWith("/")) throw new Error("BASE_URL must end with /");
 
+// The Standard Notes Android app loads its web view from file://, so the
+// editor sees the app's origin as "null", and component-relay 2.2.2 (the
+// latest on npm) then calls postMessage(message, "null"), which throws: no
+// request ever reaches the app and the note never opens. Upstream fixed this
+// in component-relay commit 632daf1 ("fix: fix null target origin on
+// postMessage"), which isn't on npm yet. This applies the same change.
+// Remove once a fixed version is published to npm.
+const RELAY_BUG = "this.contentWindow.parent.postMessage(o,this.component.origin)";
+const RELAY_FIX =
+  'this.contentWindow.parent.postMessage(o,this.component.origin&&"null"!==this.component.origin?this.component.origin:"*")';
+const relayNullOriginFix = {
+  name: "relay-null-origin-fix",
+  setup(b) {
+    b.onLoad({ filter: /component-relay[\\/]dist[\\/]dist\.js$/ }, (args) => {
+      const source = readFileSync(args.path, "utf8");
+      if (source.includes('"null"!==this.component.origin')) return { contents: source, loader: "js" }; // already fixed
+      if (source.split(RELAY_BUG).length !== 2) {
+        throw new Error("component-relay changed: the null-origin fix no longer applies. Check scripts/build.mjs.");
+      }
+      return { contents: source.replace(RELAY_BUG, RELAY_FIX), loader: "js" };
+    });
+  },
+};
+
 rmSync("dist", { recursive: true, force: true });
 mkdirSync("dist");
 await build({
@@ -20,6 +44,7 @@ await build({
   target: "es2019",
   outfile: "dist/main.js",
   legalComments: "linked",
+  plugins: [relayNullOriginFix],
 });
 cpSync("public", "dist", { recursive: true });
 

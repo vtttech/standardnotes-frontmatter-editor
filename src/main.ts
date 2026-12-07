@@ -245,6 +245,14 @@ let visual: VisualEditor = noVisual;
 
 /** Creates the visual editor, then wires up the page and starts listening to Standard Notes. */
 async function start(): Promise<void> {
+  // Says so if Standard Notes never sends the note, instead of showing an
+  // empty page. Set first, so an error further down can't skip it.
+  setTimeout(() => {
+    if (received) return;
+    notice.textContent = "Standard Notes hasn't sent this note to the editor. Close the note and open it again.";
+    notice.hidden = false;
+  }, NOTE_WAIT_MS);
+
   try {
     visual = await createVisualEditor(visualRoot, onVisualChange, { placeholder: "Start writing…" });
   } catch (err) {
@@ -273,13 +281,6 @@ async function start(): Promise<void> {
   relay.streamContextItem(loadSafely);
   renderBar();
   setMode("visual");
-
-  // Says so if Standard Notes never sends the note, instead of showing an empty page.
-  setTimeout(() => {
-    if (received) return;
-    notice.textContent = "Standard Notes hasn't sent this note to the editor. Close the note and open it again.";
-    notice.hidden = false;
-  }, NOTE_WAIT_MS);
 }
 
 void start();

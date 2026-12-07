@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.4
+
+- Fixed: notes opened empty in the Standard Notes Android app (the website worked). The app loads from `file://`, so the editor sees its origin as `null`, and the bundled component-relay 2.2.2 then failed every message to the app. The build applies the upstream fix (component-relay commit 632daf1), which isn't on npm yet.
+- The "Standard Notes hasn't sent this note" message now appears even if the editor fails while starting.
+
 ## 0.3.3
 
 - The page's files carry the version in their address, so phones load an update instead of a cached older copy.
