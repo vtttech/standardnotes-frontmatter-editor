@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
+- Find and replace in the note, in both the visual view and the markdown text: the **Find** button, Ctrl/Cmd+F, or Ctrl/Cmd+H for replace. Matches are highlighted and counted, Enter and Shift+Enter move between them, and **Replace all** changes every match in one step. Plain-text search, case-insensitive unless **Match case** is on; the frontmatter isn't searched. A locked note can be searched but not changed.
 - License changed from MIT to AGPL-3.0: the editor bundles Standard Notes' component-relay, which is AGPL-3.0. Removed a copyright line that was copied in from another project by mistake.
 
 ## 0.3.4

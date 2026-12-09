@@ -8,6 +8,7 @@ import {
   splitNote,
   type AiRule,
 } from "./frontmatter.js";
+import { createTextFinder, type Finder, type FindResult } from "./find.js";
 import { createVisualEditor, type VisualEditor } from "./visual.js";
 
 /**
@@ -30,8 +31,16 @@ const fmPanel = $<HTMLDivElement>("fm-panel");
 const fmInput = $<HTMLTextAreaElement>("fm");
 const fmError = $<HTMLParagraphElement>("fm-error");
 const bodyInput = $<HTMLTextAreaElement>("body");
+const bodyWrap = $<HTMLDivElement>("body-wrap");
 const visualRoot = $<HTMLDivElement>("visual");
 const notice = $<HTMLParagraphElement>("notice");
+const findButton = $<HTMLButtonElement>("find-open");
+const findBar = $<HTMLDivElement>("find");
+const findInput = $<HTMLInputElement>("find-input");
+const findCount = $<HTMLSpanElement>("find-count");
+const findCase = $<HTMLInputElement>("find-case");
+const replaceRow = $<HTMLDivElement>("replace-row");
+const replaceInput = $<HTMLInputElement>("replace-input");
 
 let note: Note | null = null;
 let noteUuid: string | null = null;
@@ -124,15 +133,64 @@ function loadVisual(): void {
 function setMode(next: Mode): void {
   if (next === "visual" && visualBroken) next = "markdown";
   if (mode === "visual" && !visualBroken) visual.flush();
+  finder().clear();
   mode = next;
   visualRoot.hidden = mode !== "visual";
-  bodyInput.hidden = mode !== "markdown";
+  bodyWrap.hidden = mode !== "markdown";
   modeButton.textContent = mode === "visual" ? "Markdown" : "Visual";
   modeButton.setAttribute("aria-pressed", String(mode === "markdown"));
   if (mode === "visual") {
     loadVisual();
-    if (mode === "visual" && !locked) visual.focus(); // loadVisual may have fallen back to markdown
-  } else bodyInput.focus();
+    if (mode === "visual" && !locked && findBar.hidden) visual.focus(); // loadVisual may have fallen back to markdown
+  } else if (findBar.hidden) bodyInput.focus();
+  if (!findBar.hidden) runSearch();
+}
+
+/* Find and replace, in whichever view is showing. */
+
+const textFinder = createTextFinder(bodyInput, $("body-marks"), save);
+const finder = (): Finder => (mode === "visual" ? visual.finder : textFinder);
+
+function showFindResult(r: FindResult): void {
+  if (findInput.value === "") findCount.textContent = "";
+  else if (r.count === 0) findCount.textContent = "No matches";
+  else findCount.textContent = `${r.current + 1} of ${r.count}`;
+}
+
+function runSearch(): void {
+  showFindResult(finder().search(findInput.value, findCase.checked));
+}
+
+function openFind(focusReplace = false): void {
+  findBar.hidden = false;
+  findButton.setAttribute("aria-expanded", "true");
+  replaceRow.hidden = locked;
+  // Start from the selected text, like most editors.
+  const selected = mode === "markdown" ? bodyInput.value.slice(bodyInput.selectionStart, bodyInput.selectionEnd) : window.getSelection()?.toString() ?? "";
+  if (selected && !selected.includes("\n")) findInput.value = selected;
+  const target = focusReplace && !locked ? replaceInput : findInput;
+  target.focus();
+  target.select();
+  runSearch();
+}
+
+function closeFind(): void {
+  findBar.hidden = true;
+  findButton.setAttribute("aria-expanded", "false");
+  finder().clear();
+  if (mode === "visual") visual.focus();
+  else bodyInput.focus();
+}
+
+function replaceOne(): void {
+  if (locked) return;
+  showFindResult(finder().replace(replaceInput.value));
+}
+
+function replaceEvery(): void {
+  if (locked) return;
+  const n = finder().replaceAll(replaceInput.value);
+  findCount.textContent = n === 0 ? "No matches" : `Replaced ${n}`;
 }
 
 function setOpen(next: boolean): void {
@@ -217,6 +275,10 @@ function load(item: Note): void {
   visualBody = null;
   if (!sameNote) setMode("visual");
   else if (mode === "visual") loadVisual();
+  if (!findBar.hidden) {
+    replaceRow.hidden = locked;
+    runSearch();
+  }
 }
 
 /** Tab inserts a tab character instead of leaving the field, like Standard Notes' plain editor. */
@@ -235,6 +297,13 @@ const noVisual: VisualEditor = {
   flush() {},
   setEditable() {},
   focus() {},
+  finder: {
+    search: () => ({ count: 0, current: -1 }),
+    step: () => ({ count: 0, current: -1 }),
+    replace: () => ({ count: 0, current: -1 }),
+    replaceAll: () => 0,
+    clear() {},
+  },
   view() {
     throw new Error("The visual editor isn't available.");
   },
@@ -262,9 +331,36 @@ async function start(): Promise<void> {
   bar.addEventListener("click", () => setOpen(!open));
   modeButton.addEventListener("click", () => setMode(mode === "visual" ? "markdown" : "visual"));
   document.addEventListener("keydown", (e) => {
-    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "e") {
+    if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
+    const key = e.key.toLowerCase();
+    if (key === "e") {
       e.preventDefault();
       setMode(mode === "visual" ? "markdown" : "visual");
+    } else if (key === "f" || key === "h") {
+      e.preventDefault();
+      openFind(key === "h");
+    }
+  });
+
+  findButton.addEventListener("click", () => (findBar.hidden ? openFind() : closeFind()));
+  findInput.addEventListener("input", runSearch);
+  findCase.addEventListener("change", runSearch);
+  $("find-next").addEventListener("click", () => showFindResult(finder().step(1)));
+  $("find-prev").addEventListener("click", () => showFindResult(finder().step(-1)));
+  $("find-close").addEventListener("click", closeFind);
+  $("replace-one").addEventListener("click", replaceOne);
+  $("replace-all").addEventListener("click", replaceEvery);
+  findBar.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      closeFind();
+    } else if (e.key === "Enter" && e.target === findInput) {
+      e.preventDefault();
+      showFindResult(finder().step(e.shiftKey ? -1 : 1));
+    } else if (e.key === "Enter" && e.target === replaceInput) {
+      e.preventDefault();
+      if (e.ctrlKey || e.metaKey) replaceEvery();
+      else replaceOne();
     }
   });
   window.addEventListener("blur", () => {

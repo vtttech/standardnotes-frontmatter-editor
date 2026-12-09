@@ -12,8 +12,24 @@
 			<span id="bar-summary"></span>
 			<span id="bar-action"></span>
 		</button>
+		<button id="find-open" type="button" aria-expanded="false" aria-controls="find" title="Find and replace in the note (Ctrl+F, Ctrl+H)">Find</button>
 		<button id="mode" type="button" aria-pressed="false" title="Switch between the visual editor and the markdown text (Ctrl+E)">Markdown</button>
 	</header>
+	<div id="find" role="search" hidden>
+		<div class="find-row">
+			<input id="find-input" type="text" placeholder="Find" aria-label="Find in note" spellcheck="false" autocomplete="off">
+			<span id="find-count" aria-live="polite"></span>
+			<button id="find-prev" type="button" title="Previous match (Shift+Enter)" aria-label="Previous match">&#8593;</button>
+			<button id="find-next" type="button" title="Next match (Enter)" aria-label="Next match">&#8595;</button>
+			<label class="find-case" title="Match upper and lower case exactly"><input id="find-case" type="checkbox"> Match case</label>
+			<button id="find-close" type="button" title="Close (Esc)" aria-label="Close find">&#215;</button>
+		</div>
+		<div id="replace-row" class="find-row">
+			<input id="replace-input" type="text" placeholder="Replace with" aria-label="Replace with" spellcheck="false" autocomplete="off">
+			<button id="replace-one" type="button" title="Replace this match (Enter)">Replace</button>
+			<button id="replace-all" type="button" title="Replace every match (Ctrl+Enter)">Replace all</button>
+		</div>
+	</div>
 	<div id="fm-panel" hidden>
 		<textarea id="fm" spellcheck="false" aria-label="Frontmatter" placeholder="ai-claude: read-only&#10;status: draft"></textarea>
 		<p id="fm-error" role="alert" hidden></p>
@@ -21,7 +37,10 @@
 	</div>
 	<p id="notice" role="alert" hidden></p>
 	<div id="visual"></div>
-	<textarea id="body" aria-label="Note text (markdown)" hidden></textarea>
+	<div id="body-wrap" hidden>
+		<div id="body-marks" aria-hidden="true"></div>
+		<textarea id="body" aria-label="Note text (markdown)"></textarea>
+	</div>
 	<script src="main.js"></script>
 </body>
 </html>

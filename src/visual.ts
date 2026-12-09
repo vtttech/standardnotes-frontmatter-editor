@@ -4,9 +4,10 @@ import { history } from "@milkdown/kit/plugin/history";
 import { commonmark } from "@milkdown/kit/preset/commonmark";
 import { gfm, taskCheckboxPlugin } from "@milkdown/kit/preset/gfm";
 import type { Node } from "@milkdown/kit/prose/model";
-import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
+import { Plugin, PluginKey, TextSelection, type Transaction } from "@milkdown/kit/prose/state";
 import { Decoration, DecorationSet, type EditorView } from "@milkdown/kit/prose/view";
 import { $prose, getMarkdown, replaceAll } from "@milkdown/kit/utils";
+import { findRanges, firstAtOrAfter, type Finder, type FindResult, type Range } from "./find.js";
 import { tidyMarkdown } from "./markdown.js";
 
 /**
@@ -25,6 +26,8 @@ export interface VisualEditor {
   flush(): void;
   setEditable(editable: boolean): void;
   focus(): void;
+  /** Find and replace in the formatted note. */
+  finder: Finder;
   /** The ProseMirror view, for tests. */
   view(): EditorView;
   destroy(): Promise<void>;
@@ -56,6 +59,78 @@ const wikilinks = $prose(
         apply: (tr, set) => (tr.docChanged ? wikilinkDecorations(tr.doc) : set),
       },
       props: { decorations: (state) => wikilinkKey.getState(state) },
+    }),
+);
+
+/**
+ * Matches of a search in the document. Each text block is searched as one
+ * string, so a match can span bold or italic text. A non-text inline node
+ * (an image, a line break) counts as one character that never matches, so
+ * string offsets map straight to document positions.
+ */
+function docRanges(doc: Node, query: string, matchCase: boolean): Range[] {
+  const out: Range[] = [];
+  if (query === "") return out;
+  doc.descendants((node, pos) => {
+    if (!node.isTextblock) return true;
+    let text = "";
+    node.forEach((child) => {
+      text += child.isText ? (child.text ?? "") : "￼".repeat(child.nodeSize);
+    });
+    for (const r of findRanges(text, query, matchCase)) out.push({ from: pos + 1 + r.from, to: pos + 1 + r.to });
+    return false;
+  });
+  return out;
+}
+
+interface FindState {
+  query: string;
+  matchCase: boolean;
+  ranges: Range[];
+  current: number;
+  decorations: DecorationSet;
+}
+
+/** Sent with a transaction: search again (making the first match at or after `anchor` current), move, or stop. */
+type FindMeta = { query: string; matchCase: boolean; anchor: number } | { current: number } | { clear: true };
+
+const findKey = new PluginKey<FindState>("FM_FIND");
+
+function findState(doc: Node, query: string, matchCase: boolean, ranges: Range[], current: number): FindState {
+  const decorations = DecorationSet.create(
+    doc,
+    ranges.map((r, i) => Decoration.inline(r.from, r.to, { class: i === current ? "find-match find-current" : "find-match" })),
+  );
+  return { query, matchCase, ranges, current, decorations };
+}
+
+/** Highlights the matches of the current search, and keeps them up to date as the note changes. */
+const findHighlights = $prose(
+  () =>
+    new Plugin<FindState>({
+      key: findKey,
+      state: {
+        init: () => ({ query: "", matchCase: false, ranges: [], current: -1, decorations: DecorationSet.empty }),
+        apply: (tr, prev) => {
+          const meta = tr.getMeta(findKey) as FindMeta | undefined;
+          if (meta && "clear" in meta) {
+            return { query: "", matchCase: false, ranges: [], current: -1, decorations: DecorationSet.empty };
+          }
+          if (meta && "query" in meta) {
+            const ranges = docRanges(tr.doc, meta.query, meta.matchCase);
+            return findState(tr.doc, meta.query, meta.matchCase, ranges, firstAtOrAfter(ranges, meta.anchor));
+          }
+          if (meta && "current" in meta) {
+            return findState(tr.doc, prev.query, prev.matchCase, prev.ranges, meta.current);
+          }
+          if (tr.docChanged && prev.query !== "") {
+            const ranges = docRanges(tr.doc, prev.query, prev.matchCase);
+            return findState(tr.doc, prev.query, prev.matchCase, ranges, Math.min(prev.current, ranges.length - 1));
+          }
+          return prev;
+        },
+      },
+      props: { decorations: (state) => findKey.getState(state)?.decorations },
     }),
 );
 
@@ -118,6 +193,7 @@ export async function createVisualEditor(
     .use(history)
     .use(clipboard)
     .use(wikilinks)
+    .use(findHighlights)
     .use(changes)
     .create();
 
@@ -134,7 +210,63 @@ export async function createVisualEditor(
 
   const view = (): EditorView => editor!.action((ctx) => ctx.get(editorViewCtx));
 
+  const found = (): FindState => findKey.getState(view().state)!;
+  const result = (): FindResult => ({ count: found().ranges.length, current: found().current });
+
+  /** Dispatches `tr` with a find update, then selects and scrolls to the current match. */
+  const dispatchFind = (tr: Transaction, meta: FindMeta): FindResult => {
+    const v = view();
+    v.dispatch(tr.setMeta(findKey, meta));
+    const s = found();
+    const r = s.ranges[s.current];
+    if (r) {
+      v.dispatch(v.state.tr.setSelection(TextSelection.create(v.state.doc, r.from, r.to)));
+      // ProseMirror only scrolls to the selection while it has the focus,
+      // and the focus stays in the find bar.
+      root.querySelector(".find-current")?.scrollIntoView?.({ block: "center" });
+    }
+    return result();
+  };
+
+  const finder: Finder = {
+    search(query, matchCase) {
+      const v = view();
+      return dispatchFind(v.state.tr, { query, matchCase, anchor: v.state.selection.from });
+    },
+    step(direction) {
+      const s = found();
+      if (s.ranges.length === 0) return result();
+      const current = s.current < 0 ? 0 : (s.current + direction + s.ranges.length) % s.ranges.length;
+      return dispatchFind(view().state.tr, { current });
+    },
+    replace(replacement) {
+      const s = found();
+      const r = s.ranges[s.current];
+      if (!r || !editable) return result();
+      const tr = view().state.tr;
+      if (replacement === "") tr.delete(r.from, r.to);
+      else tr.insertText(replacement, r.from, r.to);
+      return dispatchFind(tr, { query: s.query, matchCase: s.matchCase, anchor: r.from + replacement.length });
+    },
+    replaceAll(replacement) {
+      const s = found();
+      if (s.ranges.length === 0 || !editable) return 0;
+      const tr = view().state.tr;
+      // From the end, so earlier positions stay valid; one transaction, so one undo.
+      for (const r of [...s.ranges].reverse()) {
+        if (replacement === "") tr.delete(r.from, r.to);
+        else tr.insertText(replacement, r.from, r.to);
+      }
+      dispatchFind(tr, { query: s.query, matchCase: s.matchCase, anchor: 0 });
+      return s.ranges.length;
+    },
+    clear() {
+      view().dispatch(view().state.tr.setMeta(findKey, { clear: true } satisfies FindMeta));
+    },
+  };
+
   return {
+    finder,
     set(markdown) {
       if (timer) {
         clearTimeout(timer);

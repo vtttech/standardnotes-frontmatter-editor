@@ -141,6 +141,45 @@ describe("visual editor", () => {
     expect(root.querySelector<HTMLInputElement>("input.milkdown-task-checkbox")?.disabled).toBe(true);
   });
 
+  it("finds matches across formatting and highlights them", async () => {
+    await make();
+    editor!.set("Say **hel**lo, then hello again.\n");
+    expect(editor!.finder.search("hello", false)).toEqual({ count: 2, current: 0 });
+    expect(root.querySelectorAll(".find-match").length).toBeGreaterThanOrEqual(2);
+    expect(root.querySelector(".find-current")).not.toBeNull();
+    expect(editor!.finder.step(1)).toEqual({ count: 2, current: 1 });
+    editor!.finder.clear();
+    expect(root.querySelector(".find-match")).toBeNull();
+  });
+
+  it("replaces one match, keeping the rest of the markdown", async () => {
+    const { changes } = await make();
+    editor!.set("A cat and a **cat**.\n");
+    editor!.finder.search("cat", false);
+    expect(editor!.finder.replace("dog")).toEqual({ count: 1, current: 0 });
+    await flushTimers();
+    expect(changes).toEqual(["A dog and a **cat**.\n"]);
+  });
+
+  it("replaces every match in one step", async () => {
+    const { changes } = await make();
+    editor!.set("Cat one.\n\nThe cat two.\n");
+    editor!.finder.search("cat", false);
+    expect(editor!.finder.replaceAll("dog")).toBe(2);
+    await flushTimers();
+    expect(changes).toEqual(["dog one.\n\nThe dog two.\n"]);
+  });
+
+  it("doesn't replace in a read-only note", async () => {
+    const { changes } = await make();
+    editor!.set("cat\n");
+    editor!.setEditable(false);
+    editor!.finder.search("cat", false);
+    expect(editor!.finder.replaceAll("dog")).toBe(0);
+    await flushTimers();
+    expect(changes).toEqual([]);
+  });
+
   it("marks an empty note for the placeholder", async () => {
     await make();
     editor!.set("");

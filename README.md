@@ -3,13 +3,14 @@
 A visual markdown editor plugin for Standard Notes. You edit the formatted note directly (headings, lists, tables, checkboxes), the note is still saved as plain markdown, and the frontmatter is folded into a one-line bar so it stops cluttering the top of your notes.
 
 ```
-[ Lumo: ok ] [ Claude: read-only ]  status: draft · type: meeting   Show | Markdown
+[ Lumo: ok ] [ Claude: read-only ]  status: draft · type: meeting   Show | Find | Markdown
 -------------------------------------------------------------------------------
 Your note, formatted and editable.
 ```
 
 - **Edit visually.** Type straight into the formatted note. Markdown shortcuts work as you type (`# ` for a heading, `- ` for a list, `**bold**`), as do Ctrl/Cmd+B, Ctrl/Cmd+I and undo.
 - **Or edit the markdown.** Press **Markdown** (or Ctrl/Cmd+E) to edit the raw text; **Visual** switches back.
+- **Find and replace.** Press **Find** (or Ctrl/Cmd+F; Ctrl/Cmd+H puts you in the replace box) to search the note's text in either view. Matches are highlighted; Enter and Shift+Enter move between them. **Replace** changes the current match, **Replace all** changes every one at once (one undo in the visual view). The search is plain text, ignores case unless **Match case** is on, and doesn't search the frontmatter. In a locked note you can search but not replace.
 - **Checkboxes work:** ticking one updates the `- [ ]` in the text.
 - **[[Wikilinks]]** show as link-styled text. Plugins can't open other notes, so they aren't clickable.
 - **Links** open in a new tab with Ctrl/Cmd+click (a plain click places the cursor). In a locked note, a plain click opens them.
