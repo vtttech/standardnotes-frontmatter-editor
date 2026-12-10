@@ -2,11 +2,28 @@
 
 A visual markdown editor plugin for Standard Notes. You edit the formatted note directly (headings, lists, tables, checkboxes), the note is still saved as plain markdown, and the frontmatter is folded into a one-line bar so it stops cluttering the top of your notes.
 
+A note saved with this frontmatter:
+
+```markdown
+---
+ai-lumo: ok
+ai-claude: read-only
+status: draft
+type: meeting
+---
+
+Your note, formatted and editable.
+```
+
+opens with the block folded into the bar, each AI key shown as a badge named after it:
+
 ```
 [ Lumo: ok ] [ Claude: read-only ]  status: draft · type: meeting   Show | Find | Markdown
 -------------------------------------------------------------------------------
 Your note, formatted and editable.
 ```
+
+`ai-lumo` and `ai-claude` are the AI permission keys from [standardnotes-mcp](https://github.com/vtttech/standardnotes-mcp) — the same keys and values the server enforces — so the bar tells you what each AI may do with the note. `status` and `type` are ordinary keys, shown as plain text after the badges.
 
 - **Edit visually.** Type straight into the formatted note. Markdown shortcuts work as you type (`# ` for a heading, `- ` for a list, `**bold**`), as do Ctrl/Cmd+B, Ctrl/Cmd+I and undo.
 - **Or edit the markdown.** Press **Markdown** (or Ctrl/Cmd+E) to edit the raw text; **Visual** switches back.
@@ -16,7 +33,7 @@ Your note, formatted and editable.
 - **Links** to a web page or an email address open in a new tab when you click them in the visual view (Ctrl/Cmd+click works too). To edit a link instead of opening it, use the arrow keys to move into its text, drag to select it, or switch to **Markdown** mode. A link to a relative address, which would point at another note, isn't opened: a plugin can't open other notes.
 - **Raw HTML** in a note is shown as its source, never run.
 
-- **The bar** shows the note's AI permission keys (`ai`, `ai-<app>`) as coloured badges, followed by the other keys.
+- **The bar** shows the note's AI permission keys (`ai`, `ai-<app>`) as coloured badges, each named after its key (`ai-lumo: ok` reads as **Lumo: ok**), followed by the other keys.
 - **Click the bar** (**Show**) to edit the frontmatter as plain text. **Hide** folds it again.
 - **No frontmatter?** The bar says so; click **Add** to start one.
 - **The note list preview** shows the note's text, not its frontmatter.
@@ -38,7 +55,7 @@ When it saves, it writes the block in the format that also displays correctly in
 | red | `no-access`: the AI may not see the note |
 | grey | a value the MCP doesn't recognise (it is ignored), or no AI rules at all |
 
-Accepted values match standardnotes-mcp: `ok` / `allowed` / `allow` / `yes`, `read-only` / `readonly` / `ro` / `locked`, `no-access` / `none` / `private` / `deny`. `ai` applies to every AI; `ai-lumo`, `ai-claude` and so on apply to one app and override `ai` for it.
+Accepted values match standardnotes-mcp: `ok` / `allowed` / `allow` / `yes`, `read-only` / `readonly` / `ro` / `locked`, `no-access` / `none` / `private` / `deny`. `ai` applies to every AI. `ai-lumo`, `ai-claude` and so on apply to one app — the suffix is matched case-insensitively against that app's `SN_CLIENT_NAME`, so `ai-claude` covers `claude-desktop` — and beat `ai` for that app. standardnotes-mcp's [per-note rules](https://github.com/vtttech/standardnotes-mcp#per-note-rules-frontmatter) are the authority on all of this.
 
 ## Things to know
 
