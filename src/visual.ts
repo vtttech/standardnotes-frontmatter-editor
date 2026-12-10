@@ -134,7 +134,12 @@ const findHighlights = $prose(
     }),
 );
 
-const SAFE_LINK = /^(https?:|mailto:)/i;
+/**
+ * Links that open in a browser tab: web pages and email addresses. Any other
+ * address (a relative one, which would point at another note) is left alone,
+ * because a plugin can only ever see the note that is open.
+ */
+const EXTERNAL_LINK = /^(https?:|mailto:)/i;
 
 export async function createVisualEditor(
   root: HTMLElement,
@@ -197,15 +202,21 @@ export async function createVisualEditor(
     .use(changes)
     .create();
 
-  // Links: Ctrl/Cmd+click opens them (a plain click places the cursor);
-  // when the note can't be edited, a plain click opens them.
+  // Links to a web or email address open in a new tab when clicked, like a
+  // link anywhere else, and also with Ctrl/Cmd+click. A drag that selects
+  // text inside a link keeps the selection instead of opening the link, so
+  // the text can still be edited.
   root.addEventListener("click", (e) => {
     const a = (e.target as HTMLElement).closest("a[href]");
     if (!a) return;
-    const href = a.getAttribute("href") ?? "";
-    if (!(e.ctrlKey || e.metaKey || !editable)) return;
+    // The editor is a page of its own: following a link in it would replace
+    // the note with the target page, so the browser's own navigation is
+    // always turned off and only the opened tab is let through.
     e.preventDefault();
-    if (SAFE_LINK.test(href)) window.open(href, "_blank", "noopener,noreferrer");
+    const href = a.getAttribute("href") ?? "";
+    if (!EXTERNAL_LINK.test(href)) return;
+    if (window.getSelection()?.isCollapsed === false) return;
+    window.open(href, "_blank", "noopener,noreferrer");
   });
 
   const view = (): EditorView => editor!.action((ctx) => ctx.get(editorViewCtx));
@@ -288,9 +299,7 @@ export async function createVisualEditor(
     },
     setEditable(next) {
       editable = next;
-      const v = view();
-      v.setProps({ editable: () => editable });
-      root.classList.toggle("is-locked", !editable);
+      view().setProps({ editable: () => editable });
     },
     focus() {
       view().focus();

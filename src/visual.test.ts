@@ -113,6 +113,51 @@ describe("visual editor", () => {
     expect(root.querySelector(".wikilink")?.textContent).toBe("[[Project Alpha]]");
   });
 
+  it("opens a web link in a new tab when it is clicked", async () => {
+    await make();
+    editor!.set("See [the site](https://example.com/page) for more.\n");
+    const link = root.querySelector<HTMLAnchorElement>('a[href="https://example.com/page"]');
+    expect(link).not.toBeNull();
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    try {
+      link!.click();
+      expect(open).toHaveBeenCalledWith("https://example.com/page", "_blank", "noopener,noreferrer");
+    } finally {
+      open.mockRestore();
+    }
+  });
+
+  it("leaves a link that isn't a web or email address alone", async () => {
+    await make();
+    editor!.set("See [another note](other-note.md).\n");
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    try {
+      root.querySelector<HTMLAnchorElement>('a[href="other-note.md"]')!.click();
+      expect(open).not.toHaveBeenCalled();
+    } finally {
+      open.mockRestore();
+    }
+  });
+
+  it("doesn't open a link whose text is being selected", async () => {
+    await make();
+    editor!.set("See [the site](https://example.com/page) for more.\n");
+    const link = root.querySelector<HTMLAnchorElement>('a[href="https://example.com/page"]')!;
+    const range = document.createRange();
+    range.selectNodeContents(link);
+    const selection = window.getSelection()!;
+    selection.removeAllRanges();
+    selection.addRange(range);
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    try {
+      link.click();
+      expect(open).not.toHaveBeenCalled();
+    } finally {
+      open.mockRestore();
+      selection.removeAllRanges();
+    }
+  });
+
   it("flush sends a pending change at once", async () => {
     root = document.createElement("div");
     document.body.append(root);

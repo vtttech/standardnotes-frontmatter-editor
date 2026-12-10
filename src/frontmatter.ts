@@ -12,7 +12,7 @@
  *   body.
  */
 
-export interface SplitNote {
+interface SplitNote {
   /** The lines between the fences, without trailing blank lines; null when the note has no block. */
   frontmatter: string | null;
   body: string;
@@ -59,7 +59,7 @@ export function joinNote(frontmatter: string | null, body: string, eol = "\n"): 
   return ["---", ...inner, "", "---", "", body].join(eol);
 }
 
-export interface FrontmatterEntry {
+interface FrontmatterEntry {
   key: string;
   /** Display value: scalars without quotes, lists joined with commas, nested maps as "…". */
   value: string;
@@ -105,10 +105,10 @@ export function entriesOf(frontmatter: string): FrontmatterEntry[] {
   return out;
 }
 
-export type AiPolicy = "ok" | "read-only" | "no-access";
+type AiPolicy = "ok" | "read-only" | "no-access";
 
 /** Same values standardnotes-mcp accepts; null for anything else. */
-export function toPolicy(raw: string): AiPolicy | null {
+function toPolicy(raw: string): AiPolicy | null {
   const v = raw.trim().toLowerCase();
   if (["no-access", "none", "private", "deny"].includes(v)) return "no-access";
   if (["read-only", "readonly", "ro", "locked"].includes(v)) return "read-only";

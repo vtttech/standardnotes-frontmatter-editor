@@ -1,6 +1,6 @@
 {
   "name": "standardnotes-frontmatter-editor",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "description": "Visual markdown editor for Standard Notes, with the note's frontmatter folded into a one-line bar with AI permission badges.",
   "license": "AGPL-3.0-only",

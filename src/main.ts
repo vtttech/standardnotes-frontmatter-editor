@@ -18,7 +18,6 @@ import { createVisualEditor, type VisualEditor } from "./visual.js";
  * the bar to show and edit the frontmatter.
  */
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Note = any;
 type Mode = "visual" | "markdown";
 

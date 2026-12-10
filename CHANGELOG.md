@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0
+
+- A link to a web page or an email address now opens in a new tab when you click it in the visual view. Before, a plain click only put the cursor in the link, and only Ctrl/Cmd+click opened it. Ctrl/Cmd+click still opens a link too.
+- A relative link (one that would point at another note) still only puts the cursor in the link: a plugin can't open other notes. Text selected by dragging across a link keeps its selection instead of opening the link.
+- The editor's own page can no longer be navigated away from by a link in a note, so a link can't replace the editor with another page.
+
 ## 0.4.0
 
 - Find and replace in the note, in both the visual view and the markdown text: the **Find** button, Ctrl/Cmd+F, or Ctrl/Cmd+H for replace. Matches are highlighted and counted, Enter and Shift+Enter move between them, and **Replace all** changes every match in one step. Plain-text search, case-insensitive unless **Match case** is on; the frontmatter isn't searched. A locked note can be searched but not changed.

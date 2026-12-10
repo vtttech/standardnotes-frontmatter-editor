@@ -394,14 +394,14 @@ body {
 
 .markdown a {
 	color: var(--info);
-}
-
-/* Links open with Ctrl/Cmd+click (a plain click places the cursor). */
-.markdown a:hover {
+	/* A link that isn't opened (see visual.ts) puts the cursor in the text. */
 	cursor: text;
 }
 
-#visual.is-locked .markdown a:hover {
+/* Web and email links open in a new tab when clicked. */
+.markdown a[href^="http://"],
+.markdown a[href^="https://"],
+.markdown a[href^="mailto:"] {
 	cursor: pointer;
 }
 

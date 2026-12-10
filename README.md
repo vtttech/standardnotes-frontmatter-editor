@@ -13,7 +13,7 @@ Your note, formatted and editable.
 - **Find and replace.** Press **Find** (or Ctrl/Cmd+F; Ctrl/Cmd+H puts you in the replace box) to search the note's text in either view. Matches are highlighted; Enter and Shift+Enter move between them. **Replace** changes the current match, **Replace all** changes every one at once (one undo in the visual view). The search is plain text, ignores case unless **Match case** is on, and doesn't search the frontmatter. In a locked note you can search but not replace.
 - **Checkboxes work:** ticking one updates the `- [ ]` in the text.
 - **[[Wikilinks]]** show as link-styled text. Plugins can't open other notes, so they aren't clickable.
-- **Links** open in a new tab with Ctrl/Cmd+click (a plain click places the cursor). In a locked note, a plain click opens them.
+- **Links** to a web page or an email address open in a new tab when you click them in the visual view (Ctrl/Cmd+click works too). To edit a link instead of opening it, use the arrow keys to move into its text, drag to select it, or switch to **Markdown** mode. A link to a relative address, which would point at another note, isn't opened: a plugin can't open other notes.
 - **Raw HTML** in a note is shown as its source, never run.
 
 - **The bar** shows the note's AI permission keys (`ai`, `ai-<app>`) as coloured badges, followed by the other keys.
